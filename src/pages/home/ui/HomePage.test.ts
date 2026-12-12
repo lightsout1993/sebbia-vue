@@ -1,11 +1,13 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { getCategories } from '../api/categories'
+import type { Category } from '@/entities/categories'
+import { useCategoryCatalog } from '@/entities/categories'
 import HomePage from './HomePage.vue'
 
-vi.mock(import('../api/categories'), () => ({ getCategories: vi.fn() }))
+const getCategories = vi.fn<(signal: AbortSignal) => Promise<Category[]>>()
 enableAutoUnmount(afterEach)
 
 const categories = [
@@ -21,17 +23,19 @@ const mountHome = () => {
       { path: '/categories/:categoryId', name: 'category', component: { render: () => null } },
     ],
   })
-  const wrapper = mount(HomePage, { global: { plugins: [router, ui] } })
+  const pinia = createPinia()
+  vi.spyOn(useCategoryCatalog(pinia), 'load').mockImplementation(getCategories)
+  const wrapper = mount(HomePage, { global: { plugins: [pinia, router, ui] } })
   return { wrapper, router }
 }
 
 beforeEach(() => {
-  vi.mocked(getCategories).mockReset()
+  getCategories.mockReset()
 })
 
 describe('HomePage', () => {
   test('показывает загрузку, затем названия категорий в порядке ответа', async () => {
-    vi.mocked(getCategories).mockResolvedValueOnce(categories)
+    getCategories.mockResolvedValueOnce(categories)
     const { wrapper } = mountHome()
     expect(wrapper.get('h1').text()).toBe('Категории')
     expect(wrapper.get('[role="status"]').text()).toContain('Загружаем категории')
@@ -44,7 +48,7 @@ describe('HomePage', () => {
   })
 
   test('ссылка категории с ID 0 открывает первую страницу её ленты', async () => {
-    vi.mocked(getCategories).mockResolvedValueOnce(categories)
+    getCategories.mockResolvedValueOnce(categories)
     const { wrapper, router } = mountHome()
     await flushPromises()
     await wrapper.get('li a').trigger('click')
@@ -53,7 +57,7 @@ describe('HomePage', () => {
   })
 
   test('показывает пустое состояние, когда список пуст', async () => {
-    vi.mocked(getCategories).mockResolvedValueOnce([])
+    getCategories.mockResolvedValueOnce([])
     const { wrapper } = mountHome()
     await flushPromises()
     expect(wrapper.get('h2').text()).toBe('Категорий пока нет')
@@ -61,7 +65,7 @@ describe('HomePage', () => {
   })
 
   test('после ошибки загружает категории по кнопке «Повторить»', async () => {
-    vi.mocked(getCategories)
+    getCategories
       .mockRejectedValueOnce(new Error('Нет соединения'))
       .mockResolvedValueOnce(categories)
     const { wrapper } = mountHome()

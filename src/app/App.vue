@@ -36,7 +36,10 @@ const dayAndMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'l
         <RouterView />
       </UMain>
       <UFooter>
-        <ULink to="/" class="font-masthead text-[19px] leading-none sm:text-[22px]">
+        <ULink
+          to="/"
+          class="font-masthead text-[19px] leading-none hover:no-underline sm:text-[22px]"
+        >
           Sebbia Times
         </ULink>
         <ULink

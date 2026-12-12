@@ -1,4 +1,5 @@
 export const theme = {
+  skeleton: { base: 'rounded-xs bg-(--ui-border)/50 motion-reduce:animate-none' },
   container: { base: 'px-[22px] sm:px-8' },
   header: {
     slots: {
@@ -7,7 +8,8 @@ export const theme = {
       left: 'justify-center',
       center: 'hidden lg:hidden',
       right: 'hidden',
-      title: 'block font-masthead text-[clamp(2.4rem,13.6vw,5.625rem)] leading-none font-normal',
+      title:
+        'block font-masthead text-[clamp(2.4rem,13.6vw,5.625rem)] leading-none font-normal hover:no-underline',
     },
   },
   main: { base: 'min-h-0 flex-1 pt-5 pb-12 sm:pt-12' },
