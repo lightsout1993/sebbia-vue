@@ -49,6 +49,30 @@ test('из второй страницы ленты открывает анон�
   await expect(feed.getByRole('listitem')).toHaveCount(1)
 })
 
+test('при возврате из статьи после истечения кэша восстанавливает прокрутку загруженной ленты', async ({
+  page,
+}) => {
+  const start = new Date('2026-03-01T10:00:00Z')
+  await page.clock.setFixedTime(start)
+  await page.goto('#/categories/0?page=1')
+  await expect(page.getByRole('link', { name: 'Далее', exact: true }).last()).toBeVisible()
+  const last = page.getByRole('link', { name: 'Публикация №10' })
+  await last.scrollIntoViewIfNeeded()
+  const scrollTop = async () => page.evaluate(() => window.scrollY)
+  const saved = await scrollTop()
+  expect(saved).toBeGreaterThan(0)
+  await last.click()
+  await expect(page.getByText(bodyText)).toBeVisible()
+
+  await page.clock.setFixedTime(new Date(start.getTime() + 61_000))
+  const release = await holdNextResponse(page, '**/news/categories/0/news?page=0')
+  await page.goBack()
+  await expect(page.getByRole('status')).toContainText('Загружаем новости')
+  await release()
+  await expect(last).toBeInViewport()
+  await expect.poll(scrollTop).toBe(saved)
+})
+
 test('открывает статью по прямой ссылке и загружает её снова после обновления вкладки', async ({
   page,
 }) => {

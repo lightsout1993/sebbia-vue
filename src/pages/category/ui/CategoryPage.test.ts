@@ -129,26 +129,48 @@ describe('Лента категории', () => {
     ])
   })
 
-  test('через минуту заново запрашивает ленту и проверяет ранее пустую следующую страницу', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    const now = Date.now()
-    fetchPage
-      .mockResolvedValueOnce(fullPage)
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([news(20), ...fullPage.slice(1)])
-      .mockResolvedValueOnce([news(11)])
-    const { router, wrapper, navigation } = await mountFeed()
+  test('на последней странице диапазона int32 не запрашивает следующую', async () => {
+    fetchPage.mockResolvedValueOnce(fullPage)
+    const { navigation } = await mountFeed('/categories/0?page=2147483648')
     await flushPromises()
-    expect(navigation().findAll('a')).toHaveLength(0)
-    await wrapper.get('h2 a').trigger('click')
-    await flushPromises()
-    vi.setSystemTime(now + 60_000)
-    await router.push('/categories/0?page=1')
-    await flushPromises()
-    expect(wrapper.get('h2 a').text()).toBe('Публикация №20')
-    expect(navigation().get('a').text()).toContain('Далее')
-    expect(fetchPage.mock.calls.map(([, page]) => page)).toStrictEqual([0, 1, 0, 1])
+    expect(fetchPage).toHaveBeenCalledExactlyOnceWith(0, 2_147_483_647, expect.any(AbortSignal))
+    expect(navigation().findAll('a')).toHaveLength(1)
+    expect(navigation().get('a').text()).toContain('Назад')
   })
+
+  test.each([0, 5000])(
+    'после сдвига ленты перепроверяет пустую страницу, полученную на %i мс позже',
+    async (delay) => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      const now = Date.now()
+      const pending = pauseResponse()
+      fetchPage
+        .mockResolvedValueOnce(fullPage)
+        .mockImplementationOnce(async () => {
+          await pending.waiting
+          return []
+        })
+        .mockResolvedValueOnce([news(20), ...fullPage.slice(0, -1)])
+        .mockResolvedValueOnce([news(10)])
+      const { router, wrapper, navigation } = await mountFeed()
+      await flushPromises()
+      vi.setSystemTime(now + delay)
+      pending.release()
+      await flushPromises()
+      expect(navigation().findAll('a')).toHaveLength(0)
+      await wrapper.get('h2 a').trigger('click')
+      await flushPromises()
+      vi.setSystemTime(now + 60_000)
+      await router.push('/categories/0?page=1')
+      await flushPromises()
+      expect(wrapper.get('h2 a').text()).toBe('Публикация №20')
+      expect(navigation().get('a').text()).toContain('Далее')
+      await navigation().get('a').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('h2 a').text()).toBe('Публикация №10')
+      expect(fetchPage.mock.calls.map(([, page]) => page)).toStrictEqual([0, 1, 0, 1])
+    },
+  )
 
   test('выводит пустую категорию со ссылкой к категориям', async () => {
     fetchPage.mockResolvedValueOnce([])
@@ -206,6 +228,29 @@ describe('Лента категории', () => {
     await flushPromises()
     expect(navigation().get('a').text()).toContain('Далее')
     expect(fetchPage.mock.calls.map(([, page]) => page)).toStrictEqual([0, 1, 1])
+  })
+
+  test('после истечения кэша повторяет только проверку следующей страницы и сохраняет ленту даже при повторной ошибке', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    fetchPage
+      .mockResolvedValueOnce(fullPage)
+      .mockRejectedValueOnce(new Error('Ошибка сети'))
+      .mockRejectedValueOnce(new Error('Повторная ошибка сети'))
+      .mockResolvedValueOnce([news(11)])
+    const { wrapper, navigation } = await mountFeed()
+    await flushPromises()
+    vi.setSystemTime(Date.now() + 61_000)
+    await wrapper.get('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('li')).toHaveLength(10)
+    expect(wrapper.get('[role="alert"]').text()).toContain(
+      'Не удалось проверить следующую страницу',
+    )
+    await wrapper.get('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('li')).toHaveLength(10)
+    expect(navigation().get('a').text()).toContain('Далее')
+    expect(fetchPage.mock.calls.map(([, page]) => page)).toStrictEqual([0, 1, 1, 1])
   })
 
   test.each(['ленты', 'следующей страницы'])(

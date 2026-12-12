@@ -6,6 +6,8 @@ import { useNewsArchive } from '@/entities/news'
 import { getNewsPage } from '../api/news-page'
 
 const pageSize = 10
+// API принимает int32 с нуля, в адресе страницы нумеруются с единицы.
+export const maxFeedPage = 2_147_483_647 + 1
 
 export type NextPageState = 'none' | 'checking' | 'available'
 
@@ -23,9 +25,14 @@ export const useNewsFeed = (props: Readonly<{ categoryId: string; page: number }
   const items = shallowRef<NewsSummary[]>()
   const nextPage = ref<NextPageState>('none')
   const error = ref<'page' | 'next'>()
-  const attempt = ref(0)
+  const pageAttempt = ref(0)
+  const nextAttempt = ref(0)
   const retry = () => {
-    attempt.value += 1
+    if (error.value === 'next') {
+      nextAttempt.value += 1
+    } else if (error.value === 'page') {
+      pageAttempt.value += 1
+    }
   }
   const title = computed(
     () =>
@@ -51,7 +58,7 @@ export const useNewsFeed = (props: Readonly<{ categoryId: string; page: number }
   }
 
   watch(
-    [() => Number(props.categoryId), () => props.page, attempt],
+    [() => Number(props.categoryId), () => props.page, pageAttempt],
     async ([categoryId, page], _, onCleanup) => {
       const controller = new AbortController()
       const { signal } = controller
@@ -60,22 +67,44 @@ export const useNewsFeed = (props: Readonly<{ categoryId: string; page: number }
       nextPage.value = 'none'
       error.value = undefined
       void loadCatalog(signal)
+      if (items.value) {
+        return
+      }
       try {
-        const news = items.value ?? (await fetchPage(categoryId, page, signal))
+        const news = await fetchPage(categoryId, page, signal)
         signal.throwIfAborted()
         items.value = news
-        if (news.length === pageSize && Number.isSafeInteger(page + 1)) {
-          nextPage.value = 'checking'
-          const next =
-            archive.readPage(categoryId, page + 1) ??
-            (await fetchPage(categoryId, page + 1, signal))
-          signal.throwIfAborted()
-          nextPage.value = next.length > 0 ? 'available' : 'none'
+      } catch {
+        if (!signal.aborted) {
+          error.value = 'page'
         }
+      }
+    },
+    { immediate: true },
+  )
+
+  watch(
+    [items, nextAttempt],
+    async ([news], _, onCleanup) => {
+      if (news?.length !== pageSize || props.page >= maxFeedPage) {
+        return
+      }
+      const controller = new AbortController()
+      const { signal } = controller
+      onCleanup(() => controller.abort())
+      const categoryId = Number(props.categoryId)
+      const page = props.page + 1
+      nextPage.value = 'checking'
+      error.value = undefined
+      try {
+        const next =
+          archive.readPage(categoryId, page) ?? (await fetchPage(categoryId, page, signal))
+        signal.throwIfAborted()
+        nextPage.value = next.length > 0 ? 'available' : 'none'
       } catch {
         if (!signal.aborted) {
           nextPage.value = 'none'
-          error.value = items.value ? 'next' : 'page'
+          error.value = 'next'
         }
       }
     },

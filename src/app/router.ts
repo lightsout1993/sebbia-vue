@@ -1,7 +1,7 @@
-import type { RouteLocationNormalized } from 'vue-router'
+import type { RouteLocationNormalized, Router } from 'vue-router'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { ArticlePage } from '@/pages/article'
-import { CategoryPage } from '@/pages/category'
+import { CategoryPage, maxFeedPage } from '@/pages/category'
 import { HomePage } from '@/pages/home'
 import { NotFoundPage } from '@/pages/not-found'
 
@@ -10,7 +10,7 @@ const pageProps = (route: RouteLocationNormalized) => ({
   page: Number(route.query.page),
 })
 
-export const router = createRouter({
+export const router: Router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: '/', name: 'home', component: HomePage },
@@ -28,7 +28,18 @@ export const router = createRouter({
     },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundPage },
   ],
-  scrollBehavior: (_to, _from, savedPosition) => savedPosition ?? { top: 0 },
+  scrollBehavior: async (to, _from, savedPosition) => {
+    if (!savedPosition) {
+      return { top: 0 }
+    }
+    if (to.meta.feedReady) {
+      await to.meta.feedReady
+      if (router.currentRoute.value !== to) {
+        return false
+      }
+    }
+    return savedPosition
+  },
 })
 
 router.beforeEach((to) => {
@@ -46,11 +57,7 @@ router.beforeEach((to) => {
       }
     }
     const { page } = to.query
-    if (
-      typeof page !== 'string' ||
-      !/^[1-9]\d*$/u.test(page) ||
-      !Number.isSafeInteger(Number(page))
-    ) {
+    if (typeof page !== 'string' || !/^[1-9]\d*$/u.test(page) || Number(page) > maxFeedPage) {
       return { path: to.path, query: { ...to.query, page: '1' }, hash: to.hash, replace: true }
     }
   }
