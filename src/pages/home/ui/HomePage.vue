@@ -3,5 +3,5 @@ import UPageHeader from '@nuxt/ui/components/PageHeader.vue'
 </script>
 
 <template>
-  <UPageHeader title="Новости Sebbia" />
+  <UPageHeader title="Категории" />
 </template>

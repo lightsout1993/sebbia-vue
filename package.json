@@ -15,6 +15,7 @@
     "format:check": "oxfmt --check ."
   },
   "dependencies": {
+    "@fontsource/unifrakturmaguntia": "5.3.1",
     "@nuxt/ui": "^4.13.2",
     "axios": "1.22.0",
     "pinia": "4.1.0",

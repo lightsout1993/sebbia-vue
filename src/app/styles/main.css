@@ -1,12 +1,15 @@
 @import 'tailwindcss';
 @import '@nuxt/ui';
+@import '@fontsource/unifrakturmaguntia/latin-400.css';
 
 @theme {
   --font-sans: Arial, Helvetica, sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
+  --font-masthead: 'UnifrakturMaguntia', Georgia, serif;
 }
 
 :root {
+  --ui-container: 75.25rem;
   --ui-text: #292927;
   --ui-text-muted: #50504c;
   --ui-text-highlighted: #191917;

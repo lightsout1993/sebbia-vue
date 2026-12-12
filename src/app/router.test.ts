@@ -1,0 +1,31 @@
+import { describe, expect, test } from 'vitest'
+import { router } from './router'
+
+describe('Маршруты архива', () => {
+  test('открывает главную по корневому адресу', () => {
+    expect(router.resolve('/').name).toBe('home')
+  })
+
+  test('сохраняет ID категории и страницу при переходах к статье и обратно', async () => {
+    await router.push('/categories/0/news/8?page=2')
+    const article = router.currentRoute.value
+    expect(article.name).toBe('article')
+    expect(article.params).toStrictEqual({ categoryId: '0', newsId: '8' })
+    expect(article.query.page).toBe('2')
+
+    await router.push({
+      name: 'category',
+      params: { categoryId: article.params.categoryId },
+      query: { page: article.query.page },
+    })
+    expect(router.currentRoute.value.fullPath).toBe('/categories/0?page=2')
+  })
+
+  test.each(['', '?page=0', '?page=-2', '?page=2&page=3'])(
+    'открывает первую страницу, если номер отсутствует или некорректен (%s)',
+    async (query) => {
+      await router.push(`/categories/0${query}`)
+      expect(router.currentRoute.value.fullPath).toBe('/categories/0?page=1')
+    },
+  )
+})
