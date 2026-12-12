@@ -20,6 +20,7 @@
     "env.d.ts",
     "src/**/*.ts",
     "src/**/*.vue",
+    "tests/**/*.ts",
     "*.config.ts",
     "components.d.ts",
     "auto-imports.d.ts"

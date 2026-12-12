@@ -23,6 +23,8 @@ jobs:
 
       - name: Установить зависимости
         run: pnpm install --frozen-lockfile
+      - name: Подготовить окружение приложения
+        run: cp .env.example .env
       - name: Проверить код и архитектуру
         run: pnpm lint
       - name: Проверить форматирование
