@@ -24,6 +24,16 @@ describe('Маршруты архива', () => {
     expect(router.currentRoute.value.name).toBe('article')
   })
 
+  test.each(['/categories/0', '/categories/0/news/8'])(
+    'учитывает нумерацию страниц API с нуля и границу int32 для %s',
+    async (path) => {
+      await router.push(`${path}?page=2147483648`)
+      expect(router.currentRoute.value.fullPath).toBe(`${path}?page=2147483648`)
+      await router.push(`${path}?page=2147483649`)
+      expect(router.currentRoute.value.fullPath).toBe(`${path}?page=1`)
+    },
+  )
+
   test('сохраняет ID категории и страницу при переходах к статье и обратно', async () => {
     await router.push('/categories/0/news/8?page=2')
     const article = router.currentRoute.value

@@ -5,12 +5,25 @@ import ULink from '@nuxt/ui/components/Link.vue'
 import UPageHeader from '@nuxt/ui/components/PageHeader.vue'
 import UPageList from '@nuxt/ui/components/PageList.vue'
 import USkeleton from '@nuxt/ui/components/Skeleton.vue'
+import { watchPostEffect } from 'vue'
+import { useRoute } from 'vue-router'
 import { formatNewsDate } from '@/entities/news'
 import { useNewsFeed } from '../model/use-news-feed'
 import FeedPagination from './FeedPagination.vue'
 
 const props = defineProps<{ categoryId: string; page: number }>()
 const { title, items, nextPage, error, retry } = useNewsFeed(props)
+const route = useRoute()
+
+// Прокрутку можно восстановить после замены скелетонов. Уход со страницы тоже завершает ожидание.
+watchPostEffect((onCleanup) => {
+  if (!items.value && !error.value) {
+    route.meta.feedReady = new Promise<void>((resolve) => {
+      onCleanup(resolve)
+    })
+  }
+})
+
 const rowLayout =
   'grid gap-2 border-b border-default py-5 lg:grid-cols-[minmax(0,0.28fr)_minmax(0,1.02fr)_minmax(0,0.88fr)] lg:gap-8 lg:py-7'
 </script>

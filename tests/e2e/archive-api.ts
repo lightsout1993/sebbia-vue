@@ -27,6 +27,9 @@ export const mockArchive = async (page: Page): Promise<void> => {
     '**/news/categories/0/news?page=0': { list: firstPage },
     '**/news/categories/0/news?page=1': { list: [article] },
     '**/news/categories/1/news?page=0': { list: [] },
+    '**/news/details?id=10': {
+      news: { ...firstPage.at(-1), fullDescription: `<p>${bodyText}</p>` },
+    },
     [detailsURL]: { news: { ...article, fullDescription: `<p>${bodyText}</p>` } },
   }
   await page.route('**/news/**', async (route) => route.abort())
