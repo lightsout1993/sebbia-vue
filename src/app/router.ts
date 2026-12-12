@@ -10,6 +10,9 @@ const pageProps = (route: RouteLocationNormalized) => ({
   page: Number(route.query.page),
 })
 
+const isRouteId = (id: unknown): boolean =>
+  typeof id === 'string' && /^\d+$/u.test(id) && Number.isSafeInteger(Number(id))
+
 export const router: Router = createRouter({
   history: createWebHashHistory(),
   routes: [
@@ -32,8 +35,8 @@ export const router: Router = createRouter({
     if (!savedPosition) {
       return { top: 0 }
     }
-    if (to.meta.feedReady) {
-      await to.meta.feedReady
+    if (to.meta.scrollReady) {
+      await to.meta.scrollReady
       if (router.currentRoute.value !== to) {
         return false
       }
@@ -45,10 +48,7 @@ export const router: Router = createRouter({
 router.beforeEach((to) => {
   if (to.name === 'category' || to.name === 'article') {
     const { categoryId, newsId } = to.params
-    if (
-      !Number.isSafeInteger(Number(categoryId)) ||
-      (to.name === 'article' && !Number.isSafeInteger(Number(newsId)))
-    ) {
+    if (!isRouteId(categoryId) || (to.name === 'article' && !isRouteId(newsId))) {
       return {
         name: 'not-found',
         params: { pathMatch: to.path.slice(1).split('/') },

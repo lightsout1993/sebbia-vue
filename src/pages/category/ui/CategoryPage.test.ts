@@ -27,6 +27,7 @@ const pauseResponse = () => {
 }
 
 const fullPage = Array.from({ length: 10 }, (_, index) => news(index + 1))
+const shiftedPage = [news(20), ...fullPage.slice(0, -1)]
 const fetchPage = vi.mocked(getNewsPage)
 beforeEach(() => {
   fetchPage.mockReset()
@@ -115,6 +116,27 @@ describe('Лента категории', () => {
     expect(fetchPage.mock.calls.map(([, page]) => page)).toStrictEqual([0, 1])
   })
 
+  test('после входа на вторую страницу по ссылке и перехода на первую подхватывает сдвиг ленты', async () => {
+    fetchPage
+      .mockResolvedValueOnce([news(11)])
+      .mockResolvedValueOnce([news(0), ...fullPage.slice(0, -1)])
+      .mockResolvedValueOnce([news(10), news(11)])
+    const { wrapper, navigation } = await mountFeed('/categories/0?page=2')
+    await flushPromises()
+    expect(wrapper.get('h2 a').text()).toBe('Публикация №11')
+
+    await navigation().get('a').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('h2 a').text()).toBe('Публикация №0')
+    await navigation().get('a').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('h2 a').map((link) => link.text())).toStrictEqual([
+      'Публикация №10',
+      'Публикация №11',
+    ])
+    expect(fetchPage.mock.calls.map(([, page]) => page)).toStrictEqual([1, 0, 1])
+  })
+
   test('при прямом входе на полную последнюю страницу скрывает «Далее» после проверки', async () => {
     fetchPage.mockResolvedValueOnce(fullPage).mockResolvedValueOnce([])
     const { wrapper, navigation } = await mountFeed('/categories/1?page=2')
@@ -138,9 +160,13 @@ describe('Лента категории', () => {
     expect(navigation().get('a').text()).toContain('Назад')
   })
 
-  test.each([0, 5000])(
-    'после сдвига ленты перепроверяет пустую страницу, полученную на %i мс позже',
-    async (delay) => {
+  test.each([
+    { delay: 0, updated: shiftedPage, nextId: 10 },
+    { delay: 5000, updated: shiftedPage, nextId: 10 },
+    { delay: 5000, updated: fullPage, nextId: 11 },
+  ])(
+    'после обновления ленты находит новость №$nextId на ранее пустой странице с задержкой $delay мс',
+    async ({ delay, updated, nextId }) => {
       vi.useFakeTimers({ toFake: ['Date'] })
       const now = Date.now()
       const pending = pauseResponse()
@@ -150,8 +176,8 @@ describe('Лента категории', () => {
           await pending.waiting
           return []
         })
-        .mockResolvedValueOnce([news(20), ...fullPage.slice(0, -1)])
-        .mockResolvedValueOnce([news(10)])
+        .mockResolvedValueOnce(updated)
+        .mockResolvedValueOnce([news(nextId)])
       const { router, wrapper, navigation } = await mountFeed()
       await flushPromises()
       vi.setSystemTime(now + delay)
@@ -163,11 +189,11 @@ describe('Лента категории', () => {
       vi.setSystemTime(now + 60_000)
       await router.push('/categories/0?page=1')
       await flushPromises()
-      expect(wrapper.get('h2 a').text()).toBe('Публикация №20')
+      expect(wrapper.get('h2 a').text()).toBe(updated[0]?.title)
       expect(navigation().get('a').text()).toContain('Далее')
       await navigation().get('a').trigger('click')
       await flushPromises()
-      expect(wrapper.get('h2 a').text()).toBe('Публикация №10')
+      expect(wrapper.get('h2 a').text()).toBe(news(nextId).title)
       expect(fetchPage.mock.calls.map(([, page]) => page)).toStrictEqual([0, 1, 0, 1])
     },
   )

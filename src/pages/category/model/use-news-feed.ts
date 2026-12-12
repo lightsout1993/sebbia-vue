@@ -1,6 +1,6 @@
 import type { ComputedRef, Ref } from 'vue'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { useCategoryCatalog } from '@/entities/categories'
+import { formatCategoryName, useCategoryCatalog } from '@/entities/categories'
 import type { NewsSummary } from '@/entities/news'
 import { useNewsArchive } from '@/entities/news'
 import { getNewsPage } from '../api/news-page'
@@ -34,11 +34,10 @@ export const useNewsFeed = (props: Readonly<{ categoryId: string; page: number }
       pageAttempt.value += 1
     }
   }
-  const title = computed(
-    () =>
-      catalog.categories?.find((category) => category.id === Number(props.categoryId))?.name ??
-      `Категория №${props.categoryId}`,
-  )
+  const title = computed(() => {
+    const category = catalog.categories?.find((item) => item.id === Number(props.categoryId))
+    return formatCategoryName(props.categoryId, category?.name)
+  })
 
   const loadCatalog = async (signal: AbortSignal) => {
     try {

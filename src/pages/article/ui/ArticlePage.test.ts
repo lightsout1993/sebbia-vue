@@ -61,7 +61,7 @@ const openArticle = async (cached?: NewsSummary) => {
   })
   await router.push('/categories/0/news/8?page=2')
   const wrapper = mount(RouterView, { global: { plugins: [pinia, router, ui] } })
-  return { wrapper, router }
+  return { wrapper, router, archive: useNewsArchive(pinia) }
 }
 
 describe('Статья', () => {
@@ -99,6 +99,31 @@ describe('Статья', () => {
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/categories/0?page=2')
   })
+
+  test.each([
+    { title: '   ', shortDescription: '', expected: summary },
+    {
+      title: 'Новый выпуск',
+      shortDescription: '  ',
+      expected: { ...summary, title: 'Новый выпуск' },
+    },
+    {
+      title: '',
+      shortDescription: 'Новый анонс',
+      expected: { ...summary, shortDescription: 'Новый анонс' },
+    },
+  ])(
+    'сохраняет непустые поля анонса в статье и ленте при ответе «$title» и «$shortDescription»',
+    async ({ title, shortDescription, expected }) => {
+      fetchDetails.mockResolvedValueOnce({ ...details, title, shortDescription })
+      const { wrapper, archive } = await openArticle(summary)
+      await flushPromises()
+      expect(wrapper.get('.article-content').text()).toContain('Раздел')
+      expect(wrapper.get('h1').text()).toBe(expected.title)
+      expect(wrapper.getComponent(UPageHeader).text()).toContain(expected.shortDescription)
+      expect(archive.readPage(0, 2)).toStrictEqual([expected])
+    },
+  )
 
   test('сохраняет анонс после ошибки и во время повторной загрузки', async () => {
     fetchDetails.mockRejectedValueOnce(new Error('Ошибка сети'))

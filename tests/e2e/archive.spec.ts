@@ -73,6 +73,49 @@ test('при возврате из статьи после истечения к
   await expect.poll(scrollTop).toBe(saved)
 })
 
+test('кнопка «Вперёд» восстанавливает место чтения после загрузки длинной статьи', async ({
+  page,
+}) => {
+  const news = { ...article, fullDescription: `<p>${bodyText}</p>`.repeat(50) }
+  await page.route(detailsURL, async (route) => route.fulfill({ json: { code: 0, news } }))
+  await page.goto('#/categories/0?page=2')
+  const link = page.getByRole('link', { name: article.title })
+  await link.click()
+  const paragraphs = page.getByRole('article').getByText(bodyText, { exact: true })
+  await expect(paragraphs).toHaveCount(50)
+  await paragraphs.nth(30).scrollIntoViewIfNeeded()
+  const scrollTop = async () => page.evaluate(() => window.scrollY)
+  const saved = await scrollTop()
+  expect(saved).toBeGreaterThan(0)
+  await page.goBack()
+  await expect(link).toBeVisible()
+
+  const release = await holdNextResponse(page, detailsURL)
+  await page.goForward()
+  await expect(page.getByRole('status')).toContainText('Загружаем полный текст')
+  await release()
+  await expect(paragraphs).toHaveCount(50)
+  await expect.poll(scrollTop).toBe(saved)
+})
+
+test('показывает ссылку и заголовок по номеру новости при пустом названии', async ({ page }) => {
+  await page.route('**/news/categories/0/news?page=1', async (route) =>
+    route.fulfill({ json: { code: 0, list: [{ ...article, title: '   ' }] } }),
+  )
+  const news = { ...article, title: '', fullDescription: `<p>${bodyText}</p>` }
+  await page.route(detailsURL, async (route) => route.fulfill({ json: { code: 0, news } }))
+  await page.goto('#/categories/0?page=2')
+  const link = page.getByRole('link', { name: 'Новость №11' })
+  await expect(link).toBeVisible()
+  const release = await holdNextResponse(page, detailsURL)
+  await link.click()
+  const heading = page.getByRole('heading', { name: 'Новость №11' })
+  await expect(heading).toBeVisible()
+  await release()
+  await expect(page.getByText(bodyText)).toBeVisible()
+  await expect(heading).toBeVisible()
+})
+
 test('открывает статью по прямой ссылке и загружает её снова после обновления вкладки', async ({
   page,
 }) => {
@@ -86,6 +129,20 @@ test('открывает статью по прямой ссылке и загр
   await expect(page.getByRole('heading', { name: article.title })).toBeVisible()
   await expect(page.getByText(article.shortDescription)).toBeVisible()
   await expect(page.getByText(bodyText)).toBeVisible()
+})
+
+test('заменяет пустое название категории в ссылке и заголовке ленты', async ({ page }) => {
+  const list = [
+    { id: 0, name: '   ' },
+    { id: 1, name: '' },
+  ]
+  await page.route('**/news/categories', async (route) =>
+    route.fulfill({ json: { code: 0, list } }),
+  )
+  await page.goto('./')
+  await expect(page.getByRole('link', { name: 'Категория №1' })).toBeVisible()
+  await page.getByRole('link', { name: 'Категория №0' }).click()
+  await expect(page.getByRole('heading', { name: 'Категория №0' })).toBeVisible()
 })
 
 test('при повторном входе в пустую категорию показывает появившиеся новости', async ({ page }) => {

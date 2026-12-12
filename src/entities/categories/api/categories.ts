@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { requestSebbia } from '@/shared/api'
 
-const categorySchema = z.object({ id: z.int(), name: z.string() })
+const categorySchema = z.object({ id: z.int().nonnegative(), name: z.string() })
 const responseSchema = z.object({ list: z.array(categorySchema) })
 
 export type Category = z.infer<typeof categorySchema>
