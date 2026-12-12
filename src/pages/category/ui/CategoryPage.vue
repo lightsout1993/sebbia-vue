@@ -5,6 +5,7 @@ import ULink from '@nuxt/ui/components/Link.vue'
 import UPageHeader from '@nuxt/ui/components/PageHeader.vue'
 import UPageList from '@nuxt/ui/components/PageList.vue'
 import USkeleton from '@nuxt/ui/components/Skeleton.vue'
+import { formatNewsDate } from '@/entities/news'
 import { useNewsFeed } from '../model/use-news-feed'
 import FeedPagination from './FeedPagination.vue'
 
@@ -12,16 +13,6 @@ const props = defineProps<{ categoryId: string; page: number }>()
 const { title, items, nextPage, error, retry } = useNewsFeed(props)
 const rowLayout =
   'grid gap-2 border-b border-default py-5 lg:grid-cols-[minmax(0,0.28fr)_minmax(0,1.02fr)_minmax(0,0.88fr)] lg:gap-8 lg:py-7'
-const dateFormat = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-const formatDate = (value: string) => {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? 'Дата неизвестна' : dateFormat.format(date)
-}
 </script>
 
 <template>
@@ -78,7 +69,7 @@ const formatDate = (value: string) => {
     <UPageList v-else-if="items?.length" as="ul" aria-label="Новости категории">
       <li v-for="news in items" :key="news.id" :class="rowLayout">
         <time :datetime="news.date" class="pt-1 text-sm text-muted">{{
-          formatDate(news.date)
+          formatNewsDate(news.date)
         }}</time>
         <h2 class="font-serif text-2xl leading-tight font-bold wrap-anywhere">
           <ULink
