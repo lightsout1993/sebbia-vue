@@ -31,5 +31,7 @@ jobs:
         run: pnpm format:check
       - name: Запустить тесты
         run: pnpm test
-      - name: Проверить типы и собрать приложение
-        run: pnpm build
+      - name: Установить Chromium для Playwright
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Проверить типы, собрать приложение и запустить браузерные тесты
+        run: pnpm test:e2e

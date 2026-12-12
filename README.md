@@ -22,7 +22,19 @@ pnpm dev
 | `pnpm format` / `pnpm format:check` | Отформатировать проект или проверить форматирование через Oxfmt.                                                                            |
 | `pnpm type-check`                   | Проверить TypeScript и шаблоны Vue через vue-tsc.                                                                                           |
 | `pnpm test`                         | Запустить тесты Vitest.                                                                                                                     |
+| `pnpm test:e2e`                     | Собрать приложение и запустить браузерные тесты Playwright.                                                                                 |
 | `pnpm build` / `pnpm preview`       | Собрать приложение в `dist/` или открыть собранную версию.                                                                                  |
+
+### Браузерные тесты
+
+Перед первым запуском установите Chromium. В Linux команда `pnpm exec playwright install --with-deps --only-shell chromium` установит также системные зависимости.
+
+```sh
+pnpm exec playwright install --only-shell chromium
+pnpm test:e2e
+```
+
+Playwright открывает production-сборку на `127.0.0.1:4173` в настольном и мобильном режимах Chromium. Тесты подставляют фиксированные ответы API и управляют задержками и ошибками.
 
 ## Архитектура
 

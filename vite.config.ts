@@ -1,12 +1,12 @@
 import { fileURLToPath } from 'node:url'
 import ui from '@nuxt/ui/vite'
 import vue from '@vitejs/plugin-vue'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { theme } from './src/app/theme.ts'
 
 export default defineConfig({
   base: './',
   plugins: [vue(), ui({ ui: theme })],
   resolve: { alias: { '@': fileURLToPath(new URL('src', import.meta.url)) } },
-  test: { environment: 'happy-dom' },
+  test: { environment: 'happy-dom', exclude: [...configDefaults.exclude, 'tests/e2e/**'] },
 })
