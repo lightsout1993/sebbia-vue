@@ -18,6 +18,7 @@ const requireJsonBody: AxiosResponseTransformer = (body: unknown, _headers, stat
 
 const http = create({
   baseURL,
+  timeout: 10_000,
   responseType: 'json',
   transitional: { silentJSONParsing: false },
   transformResponse: [requireJsonBody, axios.defaults.transformResponse ?? []].flat(),

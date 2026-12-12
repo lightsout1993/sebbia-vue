@@ -6,21 +6,15 @@ import UPageHeader from '@nuxt/ui/components/PageHeader.vue'
 import USkeleton from '@nuxt/ui/components/Skeleton.vue'
 import DOMPurify from 'dompurify'
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { NewsSummary } from '@/entities/news'
 import { formatNewsDate, useNewsArchive } from '@/entities/news'
 import { getNewsDetails } from '../api/news-details'
 
-type ArticleState =
-  | { status: 'loading' }
-  | { status: 'ready'; summary: NewsSummary; html: string }
-  | { status: 'error' }
+type ArticleState = { status: 'loading' } | { status: 'ready'; html: string } | { status: 'error' }
 
 const props = defineProps<{ categoryId: string; newsId: string; page: number }>()
 const archive = useNewsArchive()
 const state = shallowRef<ArticleState>({ status: 'loading' })
-const summary = computed(() =>
-  state.value.status === 'ready' ? state.value.summary : archive.byId.get(Number(props.newsId)),
-)
+const summary = computed(() => archive.byId.get(Number(props.newsId)))
 const attempt = ref(0)
 const retry = () => {
   attempt.value += 1
@@ -42,7 +36,8 @@ watch(
         ALLOW_ARIA_ATTR: false,
         ALLOW_DATA_ATTR: false,
       })
-      state.value = { status: 'ready', summary: details, html }
+      archive.byId.set(id, details)
+      state.value = { status: 'ready', html }
     } catch {
       if (!signal.aborted) {
         state.value = { status: 'error' }

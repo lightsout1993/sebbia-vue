@@ -8,6 +8,7 @@ import USkeleton from '@nuxt/ui/components/Skeleton.vue'
 import { onMounted, onUnmounted, shallowRef } from 'vue'
 import type { Category } from '@/entities/categories'
 import { useCategoryCatalog } from '@/entities/categories'
+import { useNewsArchive } from '@/entities/news'
 
 type CategoryListState =
   | { status: 'loading' }
@@ -15,6 +16,7 @@ type CategoryListState =
   | { status: 'error' }
 
 const catalog = useCategoryCatalog()
+const archive = useNewsArchive()
 const state = shallowRef<CategoryListState>({ status: 'loading' })
 let request: AbortController | undefined
 
@@ -38,7 +40,10 @@ const loadCategories = async () => {
   }
 }
 
-onMounted(loadCategories)
+onMounted(async () => {
+  archive.clear()
+  await loadCategories()
+})
 onUnmounted(() => request?.abort())
 </script>
 

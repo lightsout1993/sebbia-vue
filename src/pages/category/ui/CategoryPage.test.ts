@@ -31,6 +31,9 @@ const fetchPage = vi.mocked(getNewsPage)
 beforeEach(() => {
   fetchPage.mockReset()
 })
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 const mountFeed = async (path = '/categories/0?page=1') => {
   const pinia = createPinia()
@@ -124,6 +127,27 @@ describe('Лента категории', () => {
       [1, 1],
       [1, 2],
     ])
+  })
+
+  test('через минуту заново запрашивает ленту и проверяет ранее пустую следующую страницу', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const now = Date.now()
+    fetchPage
+      .mockResolvedValueOnce(fullPage)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([news(20), ...fullPage.slice(1)])
+      .mockResolvedValueOnce([news(11)])
+    const { router, wrapper, navigation } = await mountFeed()
+    await flushPromises()
+    expect(navigation().findAll('a')).toHaveLength(0)
+    await wrapper.get('h2 a').trigger('click')
+    await flushPromises()
+    vi.setSystemTime(now + 60_000)
+    await router.push('/categories/0?page=1')
+    await flushPromises()
+    expect(wrapper.get('h2 a').text()).toBe('Публикация №20')
+    expect(navigation().get('a').text()).toContain('Далее')
+    expect(fetchPage.mock.calls.map(([, page]) => page)).toStrictEqual([0, 1, 0, 1])
   })
 
   test('выводит пустую категорию со ссылкой к категориям', async () => {

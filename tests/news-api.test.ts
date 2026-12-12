@@ -179,6 +179,13 @@ describe('Ошибки API', () => {
     })
   })
 
+  test('отклоняет ответ с ID другой статьи', async () => {
+    replyJson({ code: 0, news: { ...summary, id: 9, fullDescription: '<p>Другой текст</p>' } })
+    await expect(client.getNewsDetails(8)).rejects.toMatchObject({
+      details: { kind: 'invalid-response', issues: [{ path: ['news', 'id'] }] },
+    })
+  })
+
   test('заранее отменённый запрос сохраняет причину и не отправляется на сервер', async () => {
     const reason = new DOMException('Страница уже закрыта', 'AbortError')
     await expect(client.getCategories(AbortSignal.abort(reason))).rejects.toBe(reason)

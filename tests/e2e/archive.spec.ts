@@ -64,7 +64,7 @@ test('открывает статью по прямой ссылке и загр
   await expect(page.getByText(bodyText)).toBeVisible()
 })
 
-test('показывает пустую категорию и возвращает к списку категорий', async ({ page }) => {
+test('при повторном входе в пустую категорию показывает появившиеся новости', async ({ page }) => {
   await page.goto('./')
   await page.getByRole('link', { name: 'Спорт' }).click()
   await expect(page.getByRole('status')).toContainText('Публикаций пока нет')
@@ -72,6 +72,55 @@ test('показывает пустую категорию и возвращае
   await page.getByRole('link', { name: 'Вернуться к категориям' }).click()
   await expect(page.getByRole('heading', { name: 'Категории' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Город' })).toBeVisible()
+
+  await page.route('**/news/categories/1/news?page=0', async (route) =>
+    route.fulfill({ json: { code: 0, list: [article] } }),
+  )
+  await page.getByRole('link', { name: 'Спорт' }).click()
+  await expect(page.getByRole('link', { name: article.title })).toBeVisible()
+})
+
+test('по некорректной ссылке показывает 404 и возвращает к категориям', async ({ page }) => {
+  await page.goto('#/categories/0/news/9007199254740993?page=2')
+  await expect(page.getByRole('heading', { name: 'Страница не найдена' })).toBeVisible()
+  await expect(page.getByText('404', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Вернуться к категориям' }).click()
+  await expect(page.getByRole('link', { name: 'Город' })).toBeVisible()
+})
+
+test('при несовпадении ID сохраняет анонс и принимает исправленный ответ при повторе', async ({
+  page,
+}) => {
+  const otherArticle = {
+    ...article,
+    id: 12,
+    title: 'Другая статья',
+    fullDescription: '<p>Чужой текст</p>',
+  }
+  await page.route(
+    detailsURL,
+    async (route) => route.fulfill({ json: { code: 0, news: otherArticle } }),
+    { times: 1 },
+  )
+  await page.goto('#/categories/0?page=2')
+  await page.getByRole('link', { name: article.title }).click()
+  const reader = page.getByRole('article')
+  await expect(reader.getByRole('alert')).toContainText('Не удалось загрузить полный текст')
+  await expect(reader.getByRole('heading', { name: article.title })).toBeVisible()
+  await expect(reader.getByText(article.shortDescription)).toBeVisible()
+  await expect(reader.getByText('Чужой текст')).toHaveCount(0)
+  const corrected = {
+    ...article,
+    title: 'Архив открылся в центре города',
+    fullDescription: `<p>${bodyText}</p>`,
+  }
+  await page.route(detailsURL, async (route) =>
+    route.fulfill({ json: { code: 0, news: corrected } }),
+  )
+  await reader.getByRole('button', { name: 'Повторить' }).click()
+  await expect(reader.getByText(bodyText)).toBeVisible()
+  await page.getByRole('link', { name: 'К ленте' }).click()
+  await expect(page.getByRole('link', { name: corrected.title })).toBeVisible()
 })
 
 test('после ошибки API повторно загружает полный текст статьи', async ({ page }) => {

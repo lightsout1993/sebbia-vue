@@ -6,6 +6,24 @@ describe('Маршруты архива', () => {
     expect(router.resolve('/').name).toBe('home')
   })
 
+  test.each([
+    '/unknown',
+    '/categories/abc',
+    '/categories/0/news/',
+    '/categories/9007199254740993?page=1',
+    '/categories/9007199254740993/news/0',
+    '/categories/0/news/9007199254740993?page=2',
+  ])('показывает 404 для неверного адреса %s', async (path) => {
+    await router.push(path)
+    expect(router.currentRoute.value.name).toBe('not-found')
+    expect(router.currentRoute.value.fullPath).toBe(path)
+  })
+
+  test('принимает нулевой и максимальный безопасный ID', async () => {
+    await router.push(`/categories/${Number.MAX_SAFE_INTEGER}/news/0?page=1`)
+    expect(router.currentRoute.value.name).toBe('article')
+  })
+
   test('сохраняет ID категории и страницу при переходах к статье и обратно', async () => {
     await router.push('/categories/0/news/8?page=2')
     const article = router.currentRoute.value

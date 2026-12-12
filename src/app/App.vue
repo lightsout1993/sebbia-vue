@@ -7,13 +7,7 @@ import ULink from '@nuxt/ui/components/Link.vue'
 import UMain from '@nuxt/ui/components/Main.vue'
 import { ru } from '@nuxt/ui/locale'
 import { RouterView } from 'vue-router'
-
-const today = new Date()
-const isoDate = new Intl.DateTimeFormat('sv-SE').format(today)
-const weekday = new Intl.DateTimeFormat('ru-RU', { weekday: 'long' }).format(today)
-const dayAndMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(
-  today,
-)
+import HeaderDate from './HeaderDate.vue'
 </script>
 
 <template>
@@ -24,10 +18,7 @@ const dayAndMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'l
           <div
             class="flex items-baseline justify-between gap-3 pt-1 pb-2.5 text-xs text-muted sm:pt-0 sm:text-sm"
           >
-            <time :datetime="isoDate">
-              <span class="hidden capitalize sm:inline">{{ weekday }}, </span>{{ dayAndMonth }}
-              {{ today.getFullYear() }}
-            </time>
+            <HeaderDate />
             <span>Новостной архив</span>
           </div>
         </template>
