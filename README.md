@@ -6,7 +6,7 @@
 
 ## Разработка
 
-Для разработки используется Node.js 24.22.1. Если установлен nvm, команда `nvm install` выберет версию из `.nvmrc`. Версия pnpm закреплена в поле `packageManager` файла `package.json`.
+Локально и в CI используется Node.js 24.22.1. Если установлен nvm, команда `nvm install` выберет версию из `.nvmrc`. Версия pnpm закреплена в поле `packageManager` файла `package.json`.
 
 ```sh
 pnpm install --frozen-lockfile
