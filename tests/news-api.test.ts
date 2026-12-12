@@ -165,6 +165,20 @@ describe('Ошибки API', () => {
     })
   })
 
+  test('отклоняет отрицательный ID категории', async () => {
+    replyJson({ code: 0, list: [{ id: -1, name: 'Архив' }] })
+    await expect(client.getCategories()).rejects.toMatchObject({
+      details: { kind: 'invalid-response', issues: [{ path: ['list', 0, 'id'] }] },
+    })
+  })
+
+  test('отклоняет отрицательный ID новости в ленте', async () => {
+    replyJson({ code: 0, list: [{ ...summary, id: -1 }] })
+    await expect(client.getNewsPage(0, 0)).rejects.toMatchObject({
+      details: { kind: 'invalid-response', issues: [{ path: ['list', 0, 'id'] }] },
+    })
+  })
+
   test('отклоняет анонс с пропущенным полем', async () => {
     replyJson({ code: 0, list: [{ ...summary, shortDescription: undefined }] })
     await expect(client.getNewsPage(0, 0)).rejects.toMatchObject({

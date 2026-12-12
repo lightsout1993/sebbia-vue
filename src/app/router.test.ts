@@ -9,6 +9,8 @@ describe('Маршруты архива', () => {
   test.each([
     '/unknown',
     '/categories/abc',
+    '/categories/-1?page=1',
+    '/categories/0/news/-1?page=1',
     '/categories/0/news/',
     '/categories/9007199254740993?page=1',
     '/categories/9007199254740993/news/0',
@@ -22,6 +24,17 @@ describe('Маршруты архива', () => {
   test('принимает нулевой и максимальный безопасный ID', async () => {
     await router.push(`/categories/${Number.MAX_SAFE_INTEGER}/news/0?page=1`)
     expect(router.currentRoute.value.name).toBe('article')
+  })
+
+  test('отклоняет отрицательные ID и при переходе по имени маршрута', async () => {
+    await router.push({ name: 'category', params: { categoryId: -1 }, query: { page: 1 } })
+    expect(router.currentRoute.value.name).toBe('not-found')
+    await router.push({
+      name: 'article',
+      params: { categoryId: 0, newsId: -1 },
+      query: { page: 1 },
+    })
+    expect(router.currentRoute.value.name).toBe('not-found')
   })
 
   test.each(['/categories/0', '/categories/0/news/8'])(

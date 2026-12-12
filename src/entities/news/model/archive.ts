@@ -22,6 +22,18 @@ export const useNewsArchive = defineStore('news-archive', () => {
     return cached.ids.map((id) => byId.get(id)).filter((item) => item !== undefined)
   }
 
+  const updateSummary = (details: NewsSummary) => {
+    const cached = byId.get(details.id)
+    byId.set(details.id, {
+      ...details,
+      title: details.title.trim().length > 0 ? details.title : (cached?.title ?? ''),
+      shortDescription:
+        details.shortDescription.trim().length > 0
+          ? details.shortDescription
+          : (cached?.shortDescription ?? ''),
+    })
+  }
+
   const savePage = (categoryId: number, page: number, items: NewsSummary[]) => {
     let category = pages.get(categoryId)
     if (!category) {
@@ -31,13 +43,16 @@ export const useNewsArchive = defineStore('news-archive', () => {
 
     const previous = category.get(page)?.ids
     const ids = items.map((item) => item.id)
-    if (previous && (previous.length !== ids.length || previous.some((id, i) => id !== ids[i]))) {
-      // При сдвиге ленты могли измениться границы всех последующих страниц.
+    if (!previous || previous.length !== ids.length || previous.some((id, i) => id !== ids[i])) {
+      // При входе с середины ленты нельзя подтвердить, что границы следующих страниц сохранились.
       for (const cachedPage of category.keys()) {
         if (cachedPage > page) {
           category.delete(cachedPage)
         }
       }
+    } else if (category.get(page + 1)?.ids.length === 0) {
+      // Новые публикации могли появиться в конце ленты без сдвига текущей страницы.
+      category.delete(page + 1)
     }
 
     for (const item of items) {
@@ -46,5 +61,5 @@ export const useNewsArchive = defineStore('news-archive', () => {
     category.set(page, { ids, expiresAt: Date.now() + pageLifetimeMs })
   }
 
-  return { byId, pages, readPage, savePage, clear }
+  return { byId, pages, readPage, savePage, updateSummary, clear }
 })

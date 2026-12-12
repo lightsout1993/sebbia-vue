@@ -7,7 +7,7 @@ import UPageList from '@nuxt/ui/components/PageList.vue'
 import USkeleton from '@nuxt/ui/components/Skeleton.vue'
 import { onMounted, onUnmounted, shallowRef } from 'vue'
 import type { Category } from '@/entities/categories'
-import { useCategoryCatalog } from '@/entities/categories'
+import { formatCategoryName, useCategoryCatalog } from '@/entities/categories'
 import { useNewsArchive } from '@/entities/news'
 
 type CategoryListState =
@@ -80,7 +80,7 @@ onUnmounted(() => request?.abort())
           :to="{ name: 'category', params: { categoryId: category.id }, query: { page: 1 } }"
           class="flex min-h-[61px] items-center justify-between gap-4 py-3 font-serif text-2xl leading-tight wrap-anywhere lg:min-h-20 lg:text-[30px]"
         >
-          <span>{{ category.name }}</span>
+          <span>{{ formatCategoryName(category.id, category.name) }}</span>
           <span aria-hidden="true" class="shrink-0 font-sans text-xl">→</span>
         </ULink>
       </li>

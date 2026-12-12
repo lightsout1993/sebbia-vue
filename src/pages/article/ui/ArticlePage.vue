@@ -6,7 +6,8 @@ import UPageHeader from '@nuxt/ui/components/PageHeader.vue'
 import USkeleton from '@nuxt/ui/components/Skeleton.vue'
 import DOMPurify from 'dompurify'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { formatNewsDate, useNewsArchive } from '@/entities/news'
+import { formatNewsDate, formatNewsTitle, useNewsArchive } from '@/entities/news'
+import { useScrollRestoration } from '@/shared/lib/use-scroll-restoration'
 import { getNewsDetails } from '../api/news-details'
 
 type ArticleState = { status: 'loading' } | { status: 'ready'; html: string } | { status: 'error' }
@@ -14,6 +15,7 @@ type ArticleState = { status: 'loading' } | { status: 'ready'; html: string } | 
 const props = defineProps<{ categoryId: string; newsId: string; page: number }>()
 const archive = useNewsArchive()
 const state = shallowRef<ArticleState>({ status: 'loading' })
+useScrollRestoration(() => state.value.status === 'loading')
 const summary = computed(() => archive.byId.get(Number(props.newsId)))
 const attempt = ref(0)
 const retry = () => {
@@ -36,7 +38,7 @@ watch(
         ALLOW_ARIA_ATTR: false,
         ALLOW_DATA_ATTR: false,
       })
-      archive.byId.set(id, details)
+      archive.updateSummary(details)
       state.value = { status: 'ready', html }
     } catch {
       if (!signal.aborted) {
@@ -56,7 +58,7 @@ watch(
   </nav>
   <article class="mx-auto max-w-[52rem]">
     <UPageHeader
-      :title="summary?.title ?? `Новость №${newsId}`"
+      :title="formatNewsTitle(newsId, summary?.title)"
       :description="summary?.shortDescription ?? ''"
       :ui="{
         headline: 'mb-4 text-sm font-normal text-muted sm:text-base',

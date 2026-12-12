@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const newsSummarySchema = z.object({
-  id: z.int(),
+  id: z.int().nonnegative(),
   title: z.string(),
   date: z.string(),
   shortDescription: z.string(),
