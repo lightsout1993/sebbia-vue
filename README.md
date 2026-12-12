@@ -2,6 +2,8 @@
 
 Тестовое задание Sebbia по разработке новостного приложения на Vue.
 
+[Открыть Sebbia Times на GitHub Pages](https://lightsout1993.github.io/sebbia-vue/)
+
 [Условия задания и документация API](https://testtask.sebbia.com/swagger-ui.html#/news-controller)
 
 ## Разработка
@@ -34,7 +36,11 @@ pnpm exec playwright install --only-shell chromium
 pnpm test:e2e
 ```
 
-Playwright открывает production-сборку на `127.0.0.1:4173` в настольном и мобильном режимах Chromium. Тесты подставляют фиксированные ответы API и управляют задержками и ошибками.
+Playwright открывает production-сборку на `127.0.0.1:4173/sebbia-vue/` в настольном и мобильном режимах Chromium. Тесты подставляют фиксированные ответы API и управляют задержками и ошибками.
+
+## Публикация
+
+При отправке коммита в `main` GitHub Actions запускает проверки и публикует на GitHub Pages ту же сборку из `dist/`, на которой прошли браузерные тесты. Опубликованное приложение загружает новости из API Sebbia.
 
 ## Архитектура
 

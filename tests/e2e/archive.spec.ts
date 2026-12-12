@@ -21,19 +21,19 @@ const holdNextResponse = async (page: Page, url: string) => {
 test('из второй страницы ленты открывает анонс, догружает текст и возвращается кнопкой браузера', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('./')
   await page.getByRole('link', { name: 'Город' }).click()
   await expect(page.getByRole('heading', { name: 'Город' })).toBeVisible()
   const feed = page.getByRole('list', { name: 'Новости категории' })
   await expect(feed.getByRole('listitem')).toHaveCount(10)
   await page.getByRole('link', { name: 'Далее', exact: true }).first().click()
-  await expect(page).toHaveURL('/#/categories/0?page=2')
+  await expect(page).toHaveURL('#/categories/0?page=2')
   const story = feed.getByRole('link', { name: article.title })
   await expect(story).toBeVisible()
 
   const release = await holdNextResponse(page, detailsURL)
   await story.click()
-  await expect(page).toHaveURL('/#/categories/0/news/11?page=2')
+  await expect(page).toHaveURL('#/categories/0/news/11?page=2')
   const reader = page.getByRole('article')
   await expect(reader.getByRole('heading', { name: article.title })).toBeVisible()
   await expect(reader.getByText(article.shortDescription)).toBeVisible()
@@ -44,7 +44,7 @@ test('из второй страницы ленты открывает анон�
   await expect(reader.getByRole('status')).toHaveCount(0)
 
   await page.goBack()
-  await expect(page).toHaveURL('/#/categories/0?page=2')
+  await expect(page).toHaveURL('#/categories/0?page=2')
   await expect(story).toBeVisible()
   await expect(feed.getByRole('listitem')).toHaveCount(1)
 })
@@ -52,7 +52,7 @@ test('из второй страницы ленты открывает анон�
 test('открывает статью по прямой ссылке и загружает её снова после обновления вкладки', async ({
   page,
 }) => {
-  const path = '/#/categories/0/news/11?page=2'
+  const path = '#/categories/0/news/11?page=2'
   await page.goto(path)
   await expect(page.getByText(bodyText)).toBeVisible()
 
@@ -65,7 +65,7 @@ test('открывает статью по прямой ссылке и загр
 })
 
 test('показывает пустую категорию и возвращает к списку категорий', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   await page.getByRole('link', { name: 'Спорт' }).click()
   await expect(page.getByRole('status')).toContainText('Публикаций пока нет')
   await expect(page.getByRole('link', { name: 'Далее' })).toHaveCount(0)
@@ -76,7 +76,7 @@ test('показывает пустую категорию и возвращае
 
 test('после ошибки API повторно загружает полный текст статьи', async ({ page }) => {
   await page.route(detailsURL, async (route) => route.fulfill({ status: 503 }), { times: 1 })
-  await page.goto('/#/categories/0/news/11?page=2')
+  await page.goto('#/categories/0/news/11?page=2')
   const error = page.getByRole('alert')
   await expect(error).toContainText('Не удалось загрузить полный текст')
   await error.getByRole('button', { name: 'Повторить' }).click()
