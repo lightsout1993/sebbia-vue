@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+@theme {
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-serif: Georgia, 'Times New Roman', serif;
+}
+
+:root {
+  --ui-text: #292927;
+  --ui-text-muted: #50504c;
+  --ui-text-highlighted: #191917;
+  --ui-bg: #fefdfb;
+  --ui-border: #bdbcb6;
+  --ui-primary: var(--ui-text-highlighted);
+}
+
+.dark {
+  --ui-text: #e6e5e0;
+  --ui-text-muted: #b8b7b1;
+  --ui-text-highlighted: #f7f6f2;
+  --ui-bg: #191917;
+  --ui-border: #585853;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    color: var(--ui-text);
+    background-color: var(--ui-bg);
+  }
+
+  :where(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-serif);
+  }
+}
